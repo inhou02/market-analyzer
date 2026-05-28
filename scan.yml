@@ -1,0 +1,38 @@
+name: 세력 감지 스캐너
+
+on:
+  # 5분마다 자동 실행 (한국시간 16:30 ~ 다음날 08:00)
+  schedule:
+    # KST 16:30~23:59 = UTC 07:30~14:59 → UTC 7~14시
+    - cron: '*/5 7-14 * * 1-5'
+    # KST 00:00~08:00 = UTC 15:00~23:00 → UTC 15~22시
+    - cron: '*/5 15-22 * * 1-5'
+
+  # 수동 실행 (GitHub 웹에서 버튼 클릭으로 테스트 가능)
+  workflow_dispatch:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: 코드 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Python 설치
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 패키지 설치
+        run: pip install -r requirements.txt
+
+      - name: 스캐너 1회 실행
+        env:
+          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scanner.py --once
